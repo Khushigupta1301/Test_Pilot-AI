@@ -12,14 +12,6 @@
 
 ## 1. Configure the Gemini API key
 
-From the project root, copy `backend/.env.example` to `backend/.env` and replace the placeholder:
-
-```env
-GEMINI_API_KEY=your_real_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-Keep `.env` private. Do not commit or share your real API key. The non-AI dashboard and demo analysis can run without a Gemini key; AI endpoints return a clear configuration error until the key is set.
 
 ## 2. Build the frontend
 
