@@ -40,10 +40,6 @@ If the virtual environment already exists, continue with the installation comman
 
 Keep the backend terminal open while using the application.
 
-## Configuration
-
-Configure any required API keys locally using the environment variable names expected by the backend. Never commit real API keys or secrets to GitHub.
-
 ## Troubleshooting
 
 - If `npm` is not recognized, install Node.js and restart the terminal.
