@@ -1,0 +1,106 @@
+/* Design tokens. Three themes switch via <html data-theme="…">. */
+
+:root,
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --bg: #070b1b;
+  --bg-elev: #0c1230;
+  --panel: #0f1735;
+  --panel-2: #151e43;
+  --panel-hover: #1a2551;
+  --border: rgba(139, 152, 255, 0.15);
+  --border-strong: rgba(139, 152, 255, 0.34);
+  --track: rgba(139, 152, 255, 0.14);
+  --text: #eaedff;
+  --text-dim: #b6bde3;
+  --muted: #8089b9;
+
+  --primary: #8b5cf6;
+  --primary-2: #3b82f6;
+  --primary-soft: rgba(139, 92, 246, 0.16);
+  --grad: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+  --grad-text: linear-gradient(90deg, #c4b5fd, #93c5fd);
+  --glow: 0 10px 30px -10px rgba(99, 102, 241, 0.65);
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --info: #60a5fa;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger-soft: rgba(251, 113, 133, 0.14);
+  --info-soft: rgba(96, 165, 250, 0.14);
+
+  --shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  --bg-glow-1: rgba(139, 92, 246, 0.2);
+  --bg-glow-2: rgba(59, 130, 246, 0.15);
+  --code-bg: #080e27;
+  --sidebar-bg: linear-gradient(180deg, #0b1129 0%, #080d22 100%);
+  --on-primary: #fff;
+}
+
+[data-theme='aurora'] {
+  color-scheme: dark;
+  --bg: #051019;
+  --bg-elev: #081a28;
+  --panel: #0a1f2f;
+  --panel-2: #0f2a3f;
+  --panel-hover: #133350;
+  --border: rgba(120, 220, 255, 0.15);
+  --border-strong: rgba(120, 220, 255, 0.34);
+  --track: rgba(120, 220, 255, 0.13);
+  --text: #e8f8ff;
+  --text-dim: #b0d6e6;
+  --muted: #76a0b5;
+
+  --primary: #22d3ee;
+  --primary-2: #a78bfa;
+  --primary-soft: rgba(34, 211, 238, 0.14);
+  --grad: linear-gradient(135deg, #22d3ee 0%, #a78bfa 100%);
+  --grad-text: linear-gradient(90deg, #a5f3fc, #ddd6fe);
+  --glow: 0 10px 30px -10px rgba(34, 211, 238, 0.5);
+
+  --bg-glow-1: rgba(34, 211, 238, 0.16);
+  --bg-glow-2: rgba(167, 139, 250, 0.16);
+  --code-bg: #04131e;
+  --sidebar-bg: linear-gradient(180deg, #071723 0%, #05111b 100%);
+  --on-primary: #04131e;
+}
+
+[data-theme='daylight'] {
+  color-scheme: light;
+  --bg: #f1f3fc;
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f5f6ff;
+  --panel-hover: #eceefe;
+  --border: rgba(60, 70, 140, 0.14);
+  --border-strong: rgba(60, 70, 140, 0.3);
+  --track: rgba(60, 70, 140, 0.1);
+  --text: #171c3d;
+  --text-dim: #3c4376;
+  --muted: #6b7299;
+
+  --primary: #6d4aff;
+  --primary-2: #2f6bff;
+  --primary-soft: rgba(109, 74, 255, 0.1);
+  --grad: linear-gradient(135deg, #7c4dff 0%, #2f6bff 100%);
+  --grad-text: linear-gradient(90deg, #6d4aff, #2f6bff);
+  --glow: 0 10px 24px -10px rgba(109, 74, 255, 0.5);
+
+  --success: #0f9f6e;
+  --warning: #c27a00;
+  --danger: #e03556;
+  --info: #2563eb;
+  --success-soft: rgba(15, 159, 110, 0.12);
+  --warning-soft: rgba(194, 122, 0, 0.13);
+  --danger-soft: rgba(224, 53, 86, 0.11);
+  --info-soft: rgba(37, 99, 235, 0.11);
+
+  --shadow: 0 10px 30px -16px rgba(40, 50, 120, 0.35);
+  --bg-glow-1: rgba(124, 77, 255, 0.1);
+  --bg-glow-2: rgba(47, 107, 255, 0.08);
+  --code-bg: #f3f4fd;
+  --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f7f8ff 100%);
+  --on-primary: #fff;
+}

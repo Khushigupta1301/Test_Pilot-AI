@@ -7,11 +7,14 @@ import sqlite3
 import uuid
 import zipfile
 from io import BytesIO
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import Depends, FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .algorithms import risk_features_to_score, prioritize_tests, localize
+from .auth import get_current_user, init_auth_db, router as auth_router
+from .code_assistant import router as code_assistant_router
+from .code_optimizer import router as code_optimizer_router
 
 DB_PATH = Path(__file__).resolve().parent.parent / "testpilot.db"
 app = FastAPI(title="TestPilot AI API", version="0.1.0",
@@ -28,8 +31,15 @@ def init_db():
     with connect() as con:
         con.execute("""CREATE TABLE IF NOT EXISTS analyses (
             id TEXT PRIMARY KEY, created_at TEXT NOT NULL, status TEXT NOT NULL,
-            project_name TEXT NOT NULL, result_json TEXT NOT NULL)""")
+            project_name TEXT NOT NULL, result_json TEXT NOT NULL, user_id TEXT)""")
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(analyses)")}
+        if "user_id" not in columns:
+            con.execute("ALTER TABLE analyses ADD COLUMN user_id TEXT")
 init_db()
+init_auth_db()
+app.include_router(auth_router)
+app.include_router(code_assistant_router)
+app.include_router(code_optimizer_router)
 
 class DemoRequest(BaseModel):
     project_name: str = Field(default="Sample Java Project", min_length=1, max_length=120)
@@ -88,58 +98,80 @@ def health():
     return {"status": "ok", "service": "TestPilot AI API", "version": "0.1.0"}
 
 @app.get("/api/dashboard")
-def dashboard():
+def dashboard(user: dict[str, str] = Depends(get_current_user)):
     with connect() as con:
-        rows = con.execute("SELECT id, created_at, status, project_name FROM analyses ORDER BY created_at DESC LIMIT 10").fetchall()
+        rows = con.execute(
+            """SELECT id, created_at, status, project_name FROM analyses
+               WHERE user_id = ? ORDER BY created_at DESC LIMIT 10""",
+            (user["id"],),
+        ).fetchall()
     return {"service": "TestPilot AI", "recent_analyses": [dict(r) for r in rows],
-            "supported_scope": "Java / Maven / JUnit integration planned",
-            "demo_mode": True}
+            "supported_scope": "Java ZIP source comparison; tests are not executed",
+            "primary_workflow": "java_zip_comparison",
+            "demo_analysis_available": True}
 
 @app.post("/api/analyze/demo")
-def analyze_demo(req: DemoRequest):
+def analyze_demo(req: DemoRequest, user: dict[str, str] = Depends(get_current_user)):
     result = build_demo_result(req)
     analysis_id = str(uuid.uuid4())
     result["analysis_id"] = analysis_id
     with connect() as con:
-        con.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?)",
-                    (analysis_id, result["created_at"], result["status"], req.project_name, json.dumps(result)))
+        con.execute(
+            """INSERT INTO analyses (id, created_at, status, project_name, result_json, user_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (analysis_id, result["created_at"], result["status"], req.project_name, json.dumps(result), user["id"]),
+        )
     return result
 
 @app.get("/api/analyses")
-def list_analyses():
+def list_analyses(user: dict[str, str] = Depends(get_current_user)):
     with connect() as con:
-        rows = con.execute("SELECT id, created_at, status, project_name FROM analyses ORDER BY created_at DESC").fetchall()
+        rows = con.execute(
+            """SELECT id, created_at, status, project_name FROM analyses
+               WHERE user_id = ? ORDER BY created_at DESC""",
+            (user["id"],),
+        ).fetchall()
     return {"items": [dict(r) for r in rows]}
 
 @app.get("/api/analyses/{analysis_id}")
-def get_analysis(analysis_id: str):
+def get_analysis(analysis_id: str, user: dict[str, str] = Depends(get_current_user)):
     with connect() as con:
-        row = con.execute("SELECT result_json FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
+        row = con.execute(
+            "SELECT result_json FROM analyses WHERE id = ? AND user_id = ?",
+            (analysis_id, user["id"]),
+        ).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Analysis not found")
     return json.loads(row["result_json"])
 
 @app.get("/api/analyses/{analysis_id}/report")
-def get_report(analysis_id: str):
-    return get_analysis(analysis_id)
+def get_report(analysis_id: str, user: dict[str, str] = Depends(get_current_user)):
+    with connect() as con:
+        row = con.execute(
+            "SELECT result_json FROM analyses WHERE id = ? AND user_id = ?",
+            (analysis_id, user["id"]),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+    return json.loads(row["result_json"])
 
 
 
-MAX_ARCHIVE_BYTES = 120 * 1024 * 1024
-MAX_ARCHIVE_FILES = 50000
+MAX_ARCHIVE_BYTES = 25 * 1024 * 1024
+MAX_ARCHIVE_FILES = 5000
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 
 def read_java_archive(upload: UploadFile, raw: bytes) -> dict[str, str]:
     """Read Java source files from an uploaded ZIP without extracting or executing it."""
     if len(raw) > MAX_ARCHIVE_BYTES:
-        raise HTTPException(status_code=413, detail="Each ZIP must be 120 MB or smaller.")
+        raise HTTPException(status_code=413, detail="Each ZIP must be 25 MB or smaller.")
     try:
         archive = zipfile.ZipFile(BytesIO(raw))
     except zipfile.BadZipFile:
         raise HTTPException(status_code=400, detail=f"{upload.filename or 'Upload'} is not a valid ZIP archive.")
     infos = archive.infolist()
     if len(infos) > MAX_ARCHIVE_FILES:
-        raise HTTPException(status_code=413, detail="ZIP contains too many entries (maximum 50,000).")
+        raise HTTPException(status_code=413, detail="ZIP contains too many entries (maximum 5,000).")
     java_files = {}
     total = 0
     for info in infos:
@@ -175,6 +207,7 @@ async def analyze_compare(
     base_archive: UploadFile = File(...),
     target_archive: UploadFile = File(...),
     project_name: str = Form(default="Uploaded Java Project"),
+    user: dict[str, str] = Depends(get_current_user),
 ):
     """Compare two Java project ZIP snapshots; never executes uploaded code."""
     base_bytes = await base_archive.read()
@@ -228,8 +261,14 @@ async def analyze_compare(
                        "Provide Git commit SHAs and historical data for reproducible risk evaluation."]
     }
     with connect() as con:
-        con.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?)",
-                    (result["analysis_id"], result["created_at"], result["status"], result["project_name"], json.dumps(result)))
+        con.execute(
+            """INSERT INTO analyses (id, created_at, status, project_name, result_json, user_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                result["analysis_id"], result["created_at"], result["status"],
+                result["project_name"], json.dumps(result), user["id"],
+            ),
+        )
     return result
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
