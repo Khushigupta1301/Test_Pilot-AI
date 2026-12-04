@@ -95,12 +95,6 @@ python -m pytest -q
 
 The tests cover baseline algorithms, health/demo/ZIP comparison endpoints, AI endpoint configuration errors, code syntax validation, and a mocked optimizer response. The mocked AI test verifies application integration without making a billable external Gemini request.
 
-## 6. Deploy on Render
-
-Merge the deployment files to `main`, then create a Render Blueprint from this repository. Render uses the root `Dockerfile` to build the Vite frontend and run FastAPI; the health check is `/api/health`.
-
-Set `GEMINI_API_KEY` in Render's environment settings to enable the AI Assistant and Optimizer. Never commit the key. The free service uses an ephemeral filesystem, so SQLite accounts and analysis data can be lost when the service restarts or redeploys. Use persistent storage or migrate to a managed database before relying on stored data.
-
 ## Included modules
 
 - **Integrated frontend:** the rich dashboard, project comparison, results, risk analysis, recommendations, history, reports and settings are combined with the existing authenticated workspace, demo workflow, AI Code Assistant and AI Code Optimizer. The original workspace remains available from the navigation.
