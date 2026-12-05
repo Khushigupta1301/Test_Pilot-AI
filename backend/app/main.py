@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from difflib import unified_diff
 import json
+import os
 import re
 import sqlite3
 import uuid
@@ -19,7 +20,9 @@ from .code_optimizer import router as code_optimizer_router
 DB_PATH = Path(__file__).resolve().parent.parent / "testpilot.db"
 app = FastAPI(title="TestPilot AI API", version="0.1.0",
               description="Student MVP for predictive testing and bug localization.")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://test-pilot-ai-beta.vercel.app"
+CORS_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS,
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 def connect():

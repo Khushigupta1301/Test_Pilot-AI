@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import sqlite3
@@ -15,6 +16,11 @@ DB_PATH = Path(__file__).resolve().parent.parent / "testpilot.db"
 SESSION_COOKIE = "testpilot_session"
 SESSION_TTL = timedelta(days=30)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Use "none" when the frontend is on a different site than the API (e.g. Vercel + Render);
+# browsers then require Secure, so it is forced on.
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()
+if COOKIE_SAMESITE not in {"lax", "strict", "none"}:
+    COOKIE_SAMESITE = "lax"
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -82,8 +88,8 @@ def issue_session(response: Response, request: Request, user_id: str) -> None:
         token,
         max_age=int(SESSION_TTL.total_seconds()),
         httponly=True,
-        secure=request.url.scheme == "https",
-        samesite="lax",
+        secure=COOKIE_SAMESITE == "none" or request.url.scheme == "https",
+        samesite=COOKIE_SAMESITE,
         path="/",
     )
 
@@ -150,7 +156,9 @@ def logout(request: Request, response: Response):
     if token:
         with connect() as con:
             con.execute("DELETE FROM auth_sessions WHERE token_hash = ?", (token_digest(token),))
-    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True,
+                           secure=COOKIE_SAMESITE == "none" or request.url.scheme == "https",
+                           samesite=COOKIE_SAMESITE)
     response.status_code = 204
     return response
 

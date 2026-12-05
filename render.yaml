@@ -10,3 +10,7 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      - key: CORS_ORIGINS
+        value: https://test-pilot-ai-beta.vercel.app
+      - key: COOKIE_SAMESITE
+        value: none
